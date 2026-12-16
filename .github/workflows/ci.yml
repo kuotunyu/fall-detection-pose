@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.12"]
+        python-version: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,14 +35,17 @@ jobs:
         run: uv run fdp --help
       - name: Build package artifacts
         if: matrix.python-version == '3.12'
-        run: uv build
-      - name: Verify source distribution excludes downloaded weights
+        run: |
+          mkdir -p Ultralytics
+          touch Ultralytics/settings.json
+          uv build
+      - name: Verify source distribution excludes weights and local settings
         if: matrix.python-version == '3.12'
         run: >-
           uv run python -c "import pathlib, tarfile;
           archive = next(pathlib.Path('dist').glob('*.tar.gz'));
-          bundled = [name for name in tarfile.open(archive).getnames() if name.endswith('.pt')];
-          assert not bundled, f'downloaded weights found in sdist: {bundled}'"
+          bundled = [name for name in tarfile.open(archive).getnames() if name.endswith('.pt') or 'Ultralytics' in pathlib.PurePosixPath(name).parts];
+          assert not bundled, f'local artifacts found in sdist: {bundled}'"
       - name: Audit demo dependencies
         if: matrix.python-version == '3.12'
         run: uv run --with pip-audit==2.10.1 pip-audit --skip-editable

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kuotunyu/fall-detection-pose/actions/workflows/ci.yml/badge.svg)](https://github.com/kuotunyu/fall-detection-pose/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/kuotunyu/fall-detection-pose?color=6F877D)](https://github.com/kuotunyu/fall-detection-pose/releases/latest)
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![YOLO26-pose](https://img.shields.io/badge/Pose-YOLO26--pose-635BFF)
 ![Tracker](https://img.shields.io/badge/Tracker-ByteTrack-287D72)
 [![Code license](https://img.shields.io/badge/Code-MIT-3A7D44.svg)](LICENSE)
@@ -48,11 +48,11 @@ These assets were captured from actual runs of the full Gradio pipeline. The sou
 - **Decoupled inference and rules:** GPU pose inference runs once and writes a Keypoint Cache; tuning, state transitions, and event evaluation can then be rerun on CPU.
 - **Event-level evaluation:** the project uses explicit one-to-one event matching instead of reporting frame-level accuracy alone; any event predicted on an ADL video counts as a false positive.
 - **Failure-mode analysis:** beyond Precision, Recall, and F1, the repository examines tracker loss, voluntary lying down, and duplicate-event cases.
-- **Reproducible engineering:** `uv.lock` pins dependencies, and GitHub Actions runs Ruff, package builds, dependency audits, and 121 offline tests on Python 3.10 and 3.12, plus one end-to-end inference smoke test with the real YOLO26n-pose and ByteTrack stack.
+- **Reproducible engineering:** `uv.lock` pins dependencies, and GitHub Actions runs Ruff, package builds, dependency audits, and 121 offline tests on Python 3.11 and 3.12, plus one end-to-end inference smoke test with the real YOLO26n-pose and ByteTrack stack.
 
 ## Quick start
 
-Requires Python 3.10+ and [`uv`](https://docs.astral.sh/uv/). On the first inference run, Ultralytics downloads the `yolo26n-pose.pt` weights, so network access is required once; later runs reuse the local cache.
+Requires Python 3.11+ and [`uv`](https://docs.astral.sh/uv/). On the first inference run, Ultralytics downloads the `yolo26n-pose.pt` weights, so network access is required once; later runs reuse the local cache.
 
 ### Launch the local demo
 

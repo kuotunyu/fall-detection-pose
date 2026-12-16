@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kuotunyu/fall-detection-pose/actions/workflows/ci.yml/badge.svg)](https://github.com/kuotunyu/fall-detection-pose/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/kuotunyu/fall-detection-pose?color=6F877D)](https://github.com/kuotunyu/fall-detection-pose/releases/latest)
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![YOLO26-pose](https://img.shields.io/badge/Pose-YOLO26--pose-635BFF)
 ![Tracker](https://img.shields.io/badge/Tracker-ByteTrack-287D72)
 [![Code license](https://img.shields.io/badge/Code-MIT-3A7D44.svg)](LICENSE)
@@ -48,11 +48,11 @@
 - **推論與規則解耦**：GPU 姿態推論只需執行一次並寫入 Keypoint Cache；調參、狀態判定與事件評估可直接在 CPU 重跑。
 - **事件層級評估**：採用明確的一對一事件配對，而不是只報告 frame-level accuracy；ADL 中的任何預測都會計為 FP。
 - **失敗模式分析**：除 Precision、Recall 與 F1 外，也分析追蹤中斷、主動臥床及重複事件等具體案例。
-- **可重現工程流程**：`uv.lock` 鎖定依賴，GitHub Actions 在 Python 3.10／3.12 執行 Ruff、封裝驗證、依賴安全稽核與 121 項 offline tests，另以真實 YOLO26n-pose 與 ByteTrack 執行 1 項端到端 inference smoke test。
+- **可重現工程流程**：`uv.lock` 鎖定依賴，GitHub Actions 在 Python 3.11／3.12 執行 Ruff、封裝驗證、依賴安全稽核與 121 項 offline tests，另以真實 YOLO26n-pose 與 ByteTrack 執行 1 項端到端 inference smoke test。
 
 ## 快速開始
 
-需要 Python 3.10+ 與 [`uv`](https://docs.astral.sh/uv/)。首次推論時，Ultralytics 會下載 `yolo26n-pose.pt` 權重，因此需要網路連線；後續可重用本機快取。
+需要 Python 3.11+ 與 [`uv`](https://docs.astral.sh/uv/)。首次推論時，Ultralytics 會下載 `yolo26n-pose.pt` 權重，因此需要網路連線；後續可重用本機快取。
 
 ### 啟動本機 Demo
 

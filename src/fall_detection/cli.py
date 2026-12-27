@@ -210,6 +210,10 @@ def cmd_bench(args: argparse.Namespace) -> int:
     return 0
 
 
+def _format_metric(value: float | None) -> str:
+    return "N/A" if value is None else f"{value:.3f}"
+
+
 def cmd_evaluate(args: argparse.Namespace) -> int:
     """Reproduce test-split event metrics from frozen keypoint caches."""
     from .eval.runner import evaluate_cache_root
@@ -229,8 +233,8 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     for model_name, result in report["models"].items():
         metrics = result["metrics"]
         print(
-            f"  {model_name}: precision={metrics['precision']:.3f} "
-            f"recall={metrics['recall']:.3f} F1={metrics['f1']:.3f}"
+            f"  {model_name}: precision={_format_metric(metrics['precision'])} "
+            f"recall={_format_metric(metrics['recall'])} F1={_format_metric(metrics['f1'])}"
         )
     return 0
 

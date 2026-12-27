@@ -1,6 +1,7 @@
 """Event-level 配對、指標與 URFD GT 解析的測試。"""
 
 import pandas as pd
+import pytest
 
 from fall_detection.eval.ground_truth import gt_interval, load_gt_events
 from fall_detection.eval.matching import evaluate_videos, interval_overlap, match_events
@@ -95,3 +96,22 @@ def test_load_gt_events_from_csv(tmp_path):
     p.write_text("\n".join(rows), encoding="utf-8")
     events = load_gt_events(p)
     assert events == {"fall-01": (5, 10)}
+
+
+@pytest.mark.parametrize(
+    "bad_row",
+    [
+        "fall-01,2,-0.5",
+        "fall-01,2,2",
+        "fall-01,-1,0",
+        "fall-01,2.5,1",
+        "fall-01,1,0",
+        "fall-01 ,2,0",
+        "fall-01,2",
+    ],
+)
+def test_annotations_reject_ambiguous_or_invalid_rows(tmp_path, bad_row):
+    path = tmp_path / "falls.csv"
+    path.write_text(f"fall-01,1,-1\n{bad_row}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="fall-01"):
+        load_gt_events(path)

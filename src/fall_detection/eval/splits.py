@@ -57,7 +57,20 @@ def save_splits(splits: dict, path: str | Path) -> None:
 
 def load_splits(path: str | Path) -> dict:
     with open(path, "r", encoding="utf-8") as f:
-        return yaml.safe_load(f)
+        splits = yaml.safe_load(f)
+    # Notebook 03 and the CLI both read this file, but only the CLI calls
+    # evaluate_cache_root. The notebook uses URFD's own ADL list.
+    wrong_group = {"falls": set(adl_sequences()), "adls": set(fall_sequences())}
+    seen = set()
+    for split_name in ("tune", "test"):
+        for group in ("falls", "adls"):
+            for seq in splits.get(split_name, {}).get(group, []):
+                if seq in seen:
+                    raise ValueError(f"Duplicate sequence in split file: {seq}")
+                if seq in wrong_group[group]:
+                    raise ValueError(f"URFD sequence {seq} does not belong in {group}")
+                seen.add(seq)
+    return splits
 
 
 def split_of(sequence: str, splits: dict) -> str:

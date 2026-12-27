@@ -8,7 +8,7 @@ from ..config import load_config
 from ..io.cache import read_cache
 from .ground_truth import load_gt_events
 from .matching import evaluate_videos
-from .report import build_video_dicts, list_failure_cases
+from .report import build_video_dicts, list_failure_cases, validate_sequences
 from .splits import load_splits
 
 
@@ -53,6 +53,10 @@ def evaluate_cache_root(
     test_adls = list(splits["test"]["adls"])
     test_sequences = test_falls + test_adls
     adl_sequences = set(test_adls)
+
+    # Validate the combined list before opening any cache. A sequence listed
+    # under both falls and ADLs would otherwise silently lose its fall event.
+    validate_sequences(test_sequences, adl_sequences, gt_by_seq)
 
     models: dict[str, dict] = {}
     for model_name in model_names:

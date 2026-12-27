@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import itertools
+import math
 
 import pandas as pd
 
@@ -86,6 +87,21 @@ def make_param_grid(
     return combos
 
 
+def validate_sequences(
+    sequences: list[str],
+    adl_seqs: set[str],
+    gt_by_seq: dict[str, tuple[int, int]],
+) -> None:
+    """Each clip contributes once, and every non-ADL clip needs a fall event."""
+    seen = set()
+    for seq in sequences:
+        if seq in seen:
+            raise ValueError(f"Duplicate evaluation sequence: {seq}")
+        seen.add(seq)
+        if seq not in adl_seqs and seq not in gt_by_seq:
+            raise ValueError(f"Missing fall event in annotations: {seq}")
+
+
 def build_video_dicts(
     cache_by_seq: dict[str, tuple[pd.DataFrame, object]],
     sequences: list[str],
@@ -98,13 +114,23 @@ def build_video_dicts(
     ADL 影片一律 gts=[](即使該影片標註本身有躺姿片段,那是刻意的日常臥床
     等動作、不是跌倒;任何預測事件都算 FP,見 eval.matching 的協定)。
     """
+    validate_sequences(sequences, adl_seqs, gt_by_seq)
     videos = []
     for seq in sequences:
         df, meta = cache_by_seq[seq]
+        # A decoded clip can legitimately have no detections (zero rows).
+        if type(meta.n_frames) is not int or meta.n_frames <= 0:
+            raise ValueError(f"Invalid frame count for {seq}: {meta.n_frames}")
+        if (
+            type(meta.fps) not in (float, int)
+            or not math.isfinite(meta.fps)
+            or meta.fps <= 0
+        ):
+            raise ValueError(f"Invalid FPS for {seq}: {meta.fps}")
         events, _ = run_engine(df, meta.fps, cfg)
         is_adl = seq in adl_seqs
         gts: list[tuple[float, float]] = []
-        if not is_adl and seq in gt_by_seq:
+        if not is_adl:
             start_f, end_f = gt_by_seq[seq]
             gts = [(start_f / meta.fps, end_f / meta.fps)]
         videos.append(
@@ -179,18 +205,19 @@ def list_failure_cases(metrics: dict) -> dict:
         preds = [tuple(p) for p in v["preds"]]
         gts = [tuple(g) for g in v["gts"]]
         res = match_events(preds, gts, tol_s=metrics["tol_s"])
-        matched_preds = {p for p, _ in res.matches}
-        matched_gts = {g for _, g in res.matches}
-        unmatched_preds = [p for p in preds if p not in matched_preds]
-        unmatched_gts = [g for g in gts if g not in matched_gts]
-        if unmatched_preds:
+        # Consume only one occurrence per match. Identical intervals can
+        # represent different tracks, and the remaining ones still count.
+        for pred, gt in res.matches:
+            preds.remove(pred)
+            gts.remove(gt)
+        if preds:
             fp_cases.append(
                 {
                     "name": v["name"],
                     "is_adl": v["is_adl"],
-                    "fp_intervals": unmatched_preds,
+                    "fp_intervals": preds,
                 }
             )
-        if unmatched_gts:
-            fn_cases.append({"name": v["name"], "fn_intervals": unmatched_gts})
+        if gts:
+            fn_cases.append({"name": v["name"], "fn_intervals": gts})
     return {"fp_cases": fp_cases, "fn_cases": fn_cases}

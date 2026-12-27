@@ -2,8 +2,10 @@
 
 from types import SimpleNamespace
 
+import pytest
 from synthetic import make_trajectory
 
+from fall_detection.eval.matching import evaluate_videos
 from fall_detection.eval.report import (
     _apply_params,
     build_video_dicts,
@@ -17,7 +19,7 @@ FPS = 30.0
 
 
 def _cache_entry(df):
-    return df, SimpleNamespace(fps=FPS)
+    return df, SimpleNamespace(fps=FPS, n_frames=len(df))
 
 
 def test_make_param_grid_keeps_hysteresis_valid():
@@ -42,7 +44,7 @@ def test_build_video_dicts_fall_and_adl(cfg):
     fall_df = make_trajectory([("stand", 2.0), ("to:lie", 0.6), ("lie", 3.0)], fps=FPS)
     walk_df = make_trajectory([("walk", 5.0)], fps=FPS, seed=1)
     cache_by_seq = {"fall-01": _cache_entry(fall_df), "adl-01": _cache_entry(walk_df)}
-    gt_by_seq = {"fall-01": (60, 90)}  # 幀號隨意,只測試轉換邏輯
+    gt_by_seq = {"fall-01": (60, 90), "adl-01": (20, 30)}
 
     videos = build_video_dicts(
         cache_by_seq,
@@ -59,6 +61,20 @@ def test_build_video_dicts_fall_and_adl(cfg):
     assert by_name["adl-01"]["is_adl"] is True
     assert by_name["adl-01"]["gts"] == []  # ADL 一律不當跌倒 GT
     assert by_name["adl-01"]["preds"] == []  # 走路不觸發
+
+
+def test_report_rejects_missing_fall_instead_of_counting_it_as_adl(cfg):
+    df = make_trajectory([("stand", 2.0), ("to:lie", 0.6), ("lie", 3.0)], fps=FPS)
+    with pytest.raises(ValueError, match="fall-02"):
+        build_video_dicts({"fall-02": _cache_entry(df)}, ["fall-02"], set(), {}, cfg)
+
+
+@pytest.mark.parametrize("fps", [0.0, -1.0, float("nan"), float("inf")])
+def test_report_rejects_invalid_fps_before_scoring_adl(cfg, fps):
+    df = make_trajectory([("walk", 1.0)], fps=FPS).iloc[:0]
+    cache = {"adl-01": (df, SimpleNamespace(fps=fps, n_frames=30))}
+    with pytest.raises(ValueError, match="adl-01"):
+        build_video_dicts(cache, ["adl-01"], {"adl-01"}, {}, cfg)
 
 
 def test_grid_search_stricter_thresholds_suppress_detection(cfg):
@@ -156,3 +172,19 @@ def test_list_failure_cases_identifies_unmatched_intervals():
     assert out["fn_cases"][0]["fn_intervals"] == [(5.0, 6.0)]
     assert [c["name"] for c in out["fp_cases"]] == ["adl-05"]
     assert out["fp_cases"][0]["fp_intervals"] == [(1.0, 2.0)]
+
+
+def test_identical_unmatched_intervals_are_retained_in_failure_cases():
+    interval = (1.0, 2.0)
+    metrics = evaluate_videos(
+        [
+            {"name": "a", "preds": [interval, interval], "gts": [interval]},
+            {"name": "b", "preds": [interval], "gts": [interval, interval]},
+        ]
+    )
+    assert metrics["tp"] == 2 and metrics["fp"] == metrics["fn"] == 1
+    cases = list_failure_cases(metrics)
+    assert cases["fp_cases"] == [
+        {"name": "a", "is_adl": False, "fp_intervals": [interval]}
+    ]
+    assert cases["fn_cases"] == [{"name": "b", "fn_intervals": [interval]}]

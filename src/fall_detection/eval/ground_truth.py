@@ -21,11 +21,26 @@ import pandas as pd
 
 def load_annotations(csv_path: str | Path) -> pd.DataFrame:
     """讀取 URFD 標註 CSV,回傳欄位 ``sequence / frame / label`` 的 DataFrame。"""
-    df = pd.read_csv(csv_path, header=None)
-    df = df.iloc[:, :3]
+    df = pd.read_csv(csv_path, header=None, usecols=[0, 1, 2], dtype=str)
     df.columns = ["sequence", "frame", "label"]
-    df["frame"] = df["frame"].astype(int)
-    df["label"] = df["label"].astype(int)
+    # Validate before conversion. Truncating -0.5 to 0 creates a false event.
+    frames = pd.to_numeric(df["frame"], errors="coerce")
+    labels = pd.to_numeric(df["label"], errors="coerce")
+    valid_frames = frames.ge(0) & frames.lt(2**63) & frames.mod(1).eq(0)
+    names = df["sequence"].fillna("")
+    invalid_names = names.eq("") | names.ne(names.str.strip())
+    invalid = invalid_names | ~valid_frames | ~labels.isin([-1, 0, 1])
+    if invalid.any():
+        row = df.loc[invalid].iloc[0]
+        raise ValueError(
+            f"Invalid annotation for {row.sequence}: frame={row.frame}, label={row.label}"
+        )
+    df["frame"] = frames.astype("int64")
+    df["label"] = labels.astype(int)
+    duplicates = df.duplicated(["sequence", "frame"])
+    if duplicates.any():
+        row = df.loc[duplicates].iloc[0]
+        raise ValueError(f"Duplicate annotation for {row.sequence}, frame={row.frame}")
     return df
 
 

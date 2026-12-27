@@ -15,7 +15,7 @@ This project extracts human pose keypoints with **YOLO26-pose**, maintains ident
 
 | Test event-level F1 | ADL specificity | T4 · yolo26n FP16 | 2-vCPU · yolo26n | Offline tests |
 | ---: | ---: | ---: | ---: | ---: |
-| **0.600** | **0.741** | **64.64 FPS** | **8.23 FPS** | **121** |
+| **0.600** | **0.741** | **64.64 FPS** | **8.23 FPS** | **145** |
 
 The test split contains 20 fall videos and 27 activities-of-daily-living (ADL) videos. Raw metrics, frozen splits, failure cases, and benchmark environment records are committed to the repository. See [Evaluation](#evaluation) for the full protocol and post-development disclosure.
 
@@ -48,7 +48,7 @@ These assets were captured from actual runs of the full Gradio pipeline. The sou
 - **Decoupled inference and rules:** GPU pose inference runs once and writes a Keypoint Cache; tuning, state transitions, and event evaluation can then be rerun on CPU.
 - **Event-level evaluation:** the project uses explicit one-to-one event matching instead of reporting frame-level accuracy alone; any event predicted on an ADL video counts as a false positive.
 - **Failure-mode analysis:** beyond Precision, Recall, and F1, the repository examines tracker loss, voluntary lying down, and duplicate-event cases.
-- **Reproducible engineering:** `uv.lock` pins dependencies, and GitHub Actions runs Ruff, package builds, dependency audits, and 121 offline tests on Python 3.11 and 3.12, plus one end-to-end inference smoke test with the real YOLO26n-pose and ByteTrack stack.
+- **Reproducible engineering:** `uv.lock` pins dependencies, and GitHub Actions runs Ruff, package builds, dependency audits, and 145 offline tests on Python 3.11 and 3.12, plus one end-to-end inference smoke test with the real YOLO26n-pose and ByteTrack stack.
 
 ## Quick start
 
@@ -102,6 +102,10 @@ uv run fdp evaluate \
 `yolo26n-pose/fall-01.parquet`. The command reads `eval/splits.yaml` and
 `config.yaml` by default and evaluates only the frozen test split; Notebook 03
 retains the complete tuning history.
+
+Every fall clip needs an annotated event. Check the sequence names, frame numbers and labels in the CSV. Each frame may appear only once per sequence. Keep the tuning and test sets disjoint and list each URFD sequence once in its correct group.
+
+Caches need at least one decoded frame and a positive, finite frame rate. Clips with decoded frames but no detected people remain eligible. Daily activity clips count as having no falls. Undefined metrics appear as `N/A` in the terminal and `null` in JSON. For example, if all falls are missed and there are false alarms, precision and recall are both zero and F1 is undefined.
 
 <details>
 <summary><strong>Run development checks</strong></summary>

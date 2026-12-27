@@ -1,5 +1,7 @@
 """tune/test 切分邏輯的測試(純 Python,不碰網路/資料)。"""
 
+import pytest
+
 from fall_detection.eval.splits import (
     generate_splits,
     load_splits,
@@ -40,6 +42,23 @@ def test_save_load_roundtrip(tmp_path):
     path = tmp_path / "splits.yaml"
     save_splits(splits, path)
     assert load_splits(path) == splits
+
+
+def test_load_splits_rejects_overlap_for_notebook_and_cli(tmp_path):
+    splits = generate_splits()
+    duplicate = splits["tune"]["falls"][0]
+    splits["test"]["falls"].append(duplicate)
+    path = tmp_path / "splits.yaml"
+    save_splits(splits, path)
+    with pytest.raises(ValueError, match=duplicate):
+        load_splits(path)
+
+
+def test_load_splits_rejects_urfd_fall_listed_only_as_daily_activity(tmp_path):
+    path = tmp_path / "splits.yaml"
+    save_splits({"test": {"falls": [], "adls": ["fall-01"]}}, path)
+    with pytest.raises(ValueError, match="fall-01"):
+        load_splits(path)
 
 
 def test_split_of_reports_correct_membership():

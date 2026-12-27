@@ -15,7 +15,7 @@
 
 | Test event-level F1 | ADL specificity | T4 · yolo26n FP16 | 2-vCPU · yolo26n | Offline tests |
 | ---: | ---: | ---: | ---: | ---: |
-| **0.600** | **0.741** | **64.64 FPS** | **8.23 FPS** | **121** |
+| **0.600** | **0.741** | **64.64 FPS** | **8.23 FPS** | **145** |
 
 測試集包含 20 段跌倒與 27 段 ADL；數據、切分名單、失敗案例與環境紀錄均已納入 repository。完整的評估限制與開發後修正揭露請見[評估結果](#評估結果)。
 
@@ -48,7 +48,7 @@
 - **推論與規則解耦**：GPU 姿態推論只需執行一次並寫入 Keypoint Cache；調參、狀態判定與事件評估可直接在 CPU 重跑。
 - **事件層級評估**：採用明確的一對一事件配對，而不是只報告 frame-level accuracy；ADL 中的任何預測都會計為 FP。
 - **失敗模式分析**：除 Precision、Recall 與 F1 外，也分析追蹤中斷、主動臥床及重複事件等具體案例。
-- **可重現工程流程**：`uv.lock` 鎖定依賴，GitHub Actions 在 Python 3.11／3.12 執行 Ruff、封裝驗證、依賴安全稽核與 121 項 offline tests，另以真實 YOLO26n-pose 與 ByteTrack 執行 1 項端到端 inference smoke test。
+- **可重現工程流程**：`uv.lock` 鎖定依賴，GitHub Actions 在 Python 3.11／3.12 執行 Ruff、封裝驗證、依賴安全稽核與 145 項 offline tests，另以真實 YOLO26n-pose 與 ByteTrack 執行 1 項端到端 inference smoke test。
 
 ## 快速開始
 
@@ -100,6 +100,10 @@ uv run fdp evaluate \
 
 `--cache-root` 內應依模型分目錄，例如 `yolo26n-pose/fall-01.parquet`。命令預設讀取
 `eval/splits.yaml` 與 `config.yaml`，只評估凍結的 test split；Notebook 03 則保留完整調參歷程。
+
+每支跌倒影片都要有可辨識的跌倒事件。請核對 CSV 的序列名稱、幀號與標籤，確保每幀只標一次。調參與測試清單不得重複列入同一序列，也不可把 URFD 跌倒與日常活動影片放錯組。
+
+快取必須有實際解碼的影格及有效的正幀率。有影格但沒偵測到人仍可評估，日常活動影片按零個跌倒事件計算。未定義的指標在終端顯示 `N/A`，JSON 保留 `null`。例如有誤報且完全漏報時，精確率與召回率均為 0，F1 未定義。
 
 <details>
 <summary><strong>執行開發驗證</strong></summary>
